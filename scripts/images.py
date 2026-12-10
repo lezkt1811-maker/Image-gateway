@@ -49,16 +49,19 @@ def pad(src, dst):
     ratio = w / h
     if MIN_RATIO <= ratio <= MAX_RATIO:
         canvas = img
-    elif ratio < MIN_RATIO:  # too tall: add bars top and bottom
-        new_h = round(w / MIN_RATIO)
-        canvas = Image.new("RGB", (w, new_h), BACKGROUND)
-        canvas.paste(img, (0, (new_h - h) // 2))
-    else:  # too wide: add bars left and right
-        new_w = round(h * MAX_RATIO)
+    elif ratio < MIN_RATIO:  # too tall: widen with bars left and right (never crop)
+        new_w = int(h * MIN_RATIO + 0.999)
         canvas = Image.new("RGB", (new_w, h), BACKGROUND)
         canvas.paste(img, ((new_w - w) // 2, 0))
+    else:  # too wide: heighten with bars top and bottom (never crop)
+        new_h = int(w / MAX_RATIO + 0.999)
+        canvas = Image.new("RGB", (w, new_h), BACKGROUND)
+        canvas.paste(img, (0, (new_h - h) // 2))
     Path(dst).parent.mkdir(parents=True, exist_ok=True)
-    canvas.save(dst, "JPEG", quality=92, optimize=True, progressive=True)
+    if Path(dst).suffix.lower() == ".png":
+        canvas.save(dst, "PNG", optimize=True)
+    else:
+        canvas.save(dst, "JPEG", quality=92, optimize=True, progressive=True)
     print(f"wrote {dst} {canvas.size[0]}x{canvas.size[1]}")
     return 0
 
