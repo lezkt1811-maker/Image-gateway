@@ -302,13 +302,17 @@ def main():
     ordered = sorted(pages, key=lambda p: p["added"], reverse=True)
     items = []
     for p in ordered:
-        link, img = origin + p["url"], origin + p["img"]
+        page_url, img = origin + p["url"], origin + p["img"]
+        # Pinterest sends pin clicks to <link>: point it at the main website when one is set.
+        # The guid stays on the picture page so it is unique per picture and never changes,
+        # which stops Pinterest from re-pinning pictures it has already posted.
+        link = xml_escape(main_url) if main_url else page_url
         title = xml_escape(clip(p["title"], 100))
         items.append(
             "    <item>\n"
             f"      <title>{title}</title>\n"
             f"      <link>{link}</link>\n"
-            f'      <guid isPermaLink="true">{link}</guid>\n'
+            f'      <guid isPermaLink="true">{page_url}</guid>\n'
             f"      <pubDate>{format_datetime(p['added'])}</pubDate>\n"
             f"      <description>{xml_escape(clip(p['description'], 500))}</description>\n"
             f"      <category>{xml_escape(p['info']['title'])}</category>\n"
